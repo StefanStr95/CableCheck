@@ -8,9 +8,12 @@ struct TimecodeView: View {
             HStack(alignment: .top, spacing: 12) {
                 LTCInputPanel()
                 MTCInputPanel()
+                    .environment(\.signalTint, Theme.mtc)
                 ArtNetInputPanel()
+                    .environment(\.signalTint, Theme.atc)
             }
             GeneratorPanel()
+                .environment(\.signalTint, Theme.amber)
             Spacer(minLength: 0)
         }
         .padding(12)
@@ -48,7 +51,7 @@ struct ReaderBody: View {
                 }
                 Text(reading.rate.map { "\($0.label) fps" } ?? "— fps")
                     .font(Theme.label(13))
-                    .foregroundStyle(reading.status == .idle ? Theme.dim : color)
+                    .foregroundStyle(reading.status == .idle ? Theme.dim : Theme.value(color))
             }
         }
     }
@@ -138,11 +141,11 @@ struct GeneratorPanel: View {
                     TimecodeReadout(text: timecode.generatorTC.string(drop: timecode.rate.isDrop), color: Theme.amber,
                                     lit: timecode.running || timecode.stillFrames)
                     HStack(spacing: 6) {
-                        Button("▶ RUN") { timecode.run() }
+                        Button(Theme.legend("▶ RUN")) { timecode.run() }
                             .buttonStyle(HWButtonStyle(lit: timecode.running, color: Theme.green))
-                        Button("■ STOP") { timecode.stop() }
+                        Button(Theme.legend("■ STOP")) { timecode.stop() }
                             .buttonStyle(HWButtonStyle(lit: !timecode.running))
-                        Button("⏮ LOCATE") { timecode.locate() }
+                        Button(Theme.legend("⏮ LOCATE")) { timecode.locate() }
                             .buttonStyle(HWButtonStyle())
                         Spacer()
                         StatusLamp(label: "RUN", on: timecode.running, color: Theme.green)
@@ -161,9 +164,11 @@ struct GeneratorPanel: View {
             GridRow {
                 FieldLabel("FORMAT")
                 HStack(spacing: 4) {
-                    ForEach(FrameRate.allCases) { rate in
-                        Button(rate.label) { timecode.rate = rate }
-                            .buttonStyle(HWButtonStyle(lit: timecode.rate == rate, compact: true))
+                    KeyGroup {
+                        ForEach(FrameRate.allCases) { rate in
+                            Button(Theme.legend(rate.label)) { timecode.rate = rate }
+                                .buttonStyle(HWButtonStyle(lit: timecode.rate == rate, compact: true))
+                        }
                     }
                     Text("fps")
                         .font(Theme.label(10.5))
@@ -177,7 +182,7 @@ struct GeneratorPanel: View {
                         .onSubmit { timecode.locate() }
                         .insetField()
                         .frame(width: 112)
-                    Text("Return or LOCATE jumps here")
+                    Text("Return or \(Theme.legend("LOCATE")) jumps here")
                         .font(Theme.label(10.5))
                         .foregroundStyle(Theme.dim)
                 }
@@ -185,7 +190,7 @@ struct GeneratorPanel: View {
             GridRow {
                 FieldLabel("STOPPED")
                 HStack(spacing: 8) {
-                    Button("STILL FRAMES") { timecode.stillFrames.toggle() }
+                    Button(Theme.legend("STILL FRAMES")) { timecode.stillFrames.toggle() }
                         .buttonStyle(HWButtonStyle(lit: timecode.stillFrames, compact: true))
                     Text(timecode.stillFrames ? "keeps sending the current frame" : "outputs go silent")
                         .font(Theme.label(10.5))
@@ -205,7 +210,7 @@ struct GeneratorPanel: View {
                     .frame(width: 120)
                     Slider(value: Binding(get: { audio.ltcLevelDB }, set: { audio.ltcLevelDB = ($0 * 2).rounded() / 2 }),
                            in: -40...0)
-                        .tint(Theme.amber)
+                        .tint(Theme.value(Theme.amber))
                         .frame(width: 150)
                     Text(String(format: "%.1f dBFS", audio.ltcLevelDB))
                         .readout(Theme.amber, width: 90)
@@ -214,7 +219,7 @@ struct GeneratorPanel: View {
             GridRow {
                 FieldLabel("MTC OUT")
                 HStack(spacing: 8) {
-                    Button(timecode.mtcOutEnabled ? "ON" : "OFF") { timecode.mtcOutEnabled.toggle() }
+                    Button(Theme.legend(timecode.mtcOutEnabled ? "ON" : "OFF")) { timecode.mtcOutEnabled.toggle() }
                         .buttonStyle(HWButtonStyle(lit: timecode.mtcOutEnabled, compact: true))
                     Picker("", selection: $timecode.mtcOutPort) {
                         Text("No port").tag(MIDIUniqueID(0))
@@ -229,7 +234,7 @@ struct GeneratorPanel: View {
             GridRow {
                 FieldLabel("ART-NET OUT")
                 HStack(spacing: 8) {
-                    Button(timecode.artOutEnabled ? "ON" : "OFF") { timecode.artOutEnabled.toggle() }
+                    Button(Theme.legend(timecode.artOutEnabled ? "ON" : "OFF")) { timecode.artOutEnabled.toggle() }
                         .buttonStyle(HWButtonStyle(lit: timecode.artOutEnabled, compact: true))
                     TextField("broadcast", text: $timecode.artOutTarget)
                         .onSubmit { timecode.applyArtTarget() }

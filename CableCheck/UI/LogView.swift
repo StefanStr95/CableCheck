@@ -21,24 +21,35 @@ struct LogView: View {
 
     private var toolbar: some View {
         HStack(spacing: 6) {
-            Text("LOG")
-                .font(Theme.title(17))
-                .tracking(Theme.isModern ? 1.6 : 0)
-                .foregroundStyle(Theme.isModern ? Theme.dim : Theme.text)
-                .offset(y: Theme.isModern ? 0 : 2)
-                .padding(.trailing, 6)
+            Group {
+                if Theme.isSonaCue {
+                    SectionLabel("LOG")
+                } else {
+                    Text("LOG")
+                        .font(Theme.title(17))
+                        .tracking(Theme.isModern ? 1.6 : 0)
+                        .foregroundStyle(Theme.isModern ? Theme.dim : Theme.text)
+                        .offset(y: Theme.isModern ? 0 : 2)
+                }
+            }
+            .padding(.trailing, 6)
 
-            ForEach(LogChannel.allCases) { channel in
-                Button(channel.rawValue) { log.toggle(channel) }
-                    .buttonStyle(HWButtonStyle(lit: log.enabledChannels.contains(channel), color: channel.keyColor, compact: true))
-                    .help(channel.help)
+            KeyGroup(spacing: 6) {
+                ForEach(LogChannel.allCases) { channel in
+                    Button(Theme.legend(channel.rawValue)) { log.toggle(channel) }
+                        .buttonStyle(HWButtonStyle(lit: log.enabledChannels.contains(channel), color: channel.keyColor,
+                                                   compact: true, quiet: true))
+                        .help(channel.help)
+                }
             }
 
             Rectangle().fill(Theme.edge).frame(width: 1, height: 16).padding(.horizontal, 4)
-            Button("IN") { log.showInput.toggle() }
-                .buttonStyle(HWButtonStyle(lit: log.showInput, color: Theme.filterLit, compact: true))
-            Button("OUT") { log.showOutput.toggle() }
-                .buttonStyle(HWButtonStyle(lit: log.showOutput, color: Theme.filterLit, compact: true))
+            KeyGroup(spacing: 6) {
+                Button(Theme.legend("IN")) { log.showInput.toggle() }
+                    .buttonStyle(HWButtonStyle(lit: log.showInput, color: Theme.filterLit, compact: true, quiet: true))
+                Button(Theme.legend("OUT")) { log.showOutput.toggle() }
+                    .buttonStyle(HWButtonStyle(lit: log.showOutput, color: Theme.filterLit, compact: true, quiet: true))
+            }
 
             Rectangle().fill(Theme.edge).frame(width: 1, height: 16).padding(.horizontal, 4)
             Picker("", selection: $log.connection) {
@@ -58,9 +69,9 @@ struct LogView: View {
             Text("\(log.visible.count)")
                 .font(Theme.mono(10))
                 .foregroundStyle(Theme.dim)
-            Button(log.paused ? "PAUSED" : "PAUSE") { log.paused.toggle() }
+            Button(Theme.legend(log.paused ? "PAUSED" : "PAUSE")) { log.paused.toggle() }
                 .buttonStyle(HWButtonStyle(lit: log.paused, color: Theme.amber, compact: true))
-            Button("CLEAR") { log.clear() }
+            Button(Theme.legend("CLEAR")) { log.clear() }
                 .buttonStyle(HWButtonStyle(compact: true))
         }
         .padding(.horizontal, 12)
@@ -75,8 +86,8 @@ struct LogRow: View {
 
     private var directionText: String {
         switch entry.direction {
-        case .input: return "◀ IN"
-        case .output: return "OUT ▶"
+        case .input: return Theme.legend("◀ IN")
+        case .output: return Theme.legend("OUT ▶")
         case .info: return ""
         }
     }
@@ -86,7 +97,7 @@ struct LogRow: View {
             Text(entry.time)
                 .foregroundStyle(Theme.dim)
                 .frame(width: 88, alignment: .leading)
-            Text(entry.channel.rawValue)
+            Text(Theme.legend(entry.channel.rawValue))
                 .fontWeight(.bold)
                 .foregroundStyle(entry.channel.color)
                 .frame(width: 42, alignment: .leading)

@@ -21,7 +21,7 @@ struct AudioDeviceBar: View {
     var body: some View {
         Panel("INTERFACE") {
             HStack(spacing: 14) {
-                Button(audio.isRunning ? "ENGINE ON" : "ENGINE OFF") { audio.toggle() }
+                Button(Theme.legend(audio.isRunning ? "ENGINE ON" : "ENGINE OFF")) { audio.toggle() }
                     .buttonStyle(HWButtonStyle(lit: audio.isRunning, color: Theme.green))
 
                 FieldLabel("INPUT")
@@ -53,7 +53,7 @@ struct AudioDeviceBar: View {
                         .foregroundStyle(Theme.red)
                 }
                 if audio.micAccess == .denied {
-                    Button("NO MIC ACCESS · OPEN SETTINGS") {
+                    Button(Theme.legend("NO MIC ACCESS · OPEN SETTINGS")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
                             NSWorkspace.shared.open(url)
                         }
@@ -77,11 +77,11 @@ struct InputMetersPanel: View {
 
     var body: some View {
         Panel(title: "INPUTS", fillHeight: true, accessory: {
-            Button("RESET PEAKS") { audio.meters.resetPeaks() }
+            Button(Theme.legend("RESET PEAKS")) { audio.meters.resetPeaks() }
                 .buttonStyle(HWButtonStyle(compact: true))
         }) {
             if audio.inputNames.isEmpty {
-                Text(audio.isRunning ? "NO INPUT DEVICE" : "ENGINE OFF")
+                Text(Theme.legend(audio.isRunning ? "NO INPUT DEVICE" : "ENGINE OFF"))
                     .font(Theme.label(13))
                     .foregroundStyle(Theme.dim)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,10 +105,10 @@ struct MeterBridge: View {
             // Same vertical layout as a meter cell, so the scale lines up.
             VStack(spacing: 5) {
                 Color.clear.frame(height: 7)
-                MeterScale().frame(maxHeight: .infinity).padding(.vertical, Theme.isModern ? 0 : 3)
+                MeterScale().frame(maxHeight: .infinity).padding(.vertical, Theme.isInstrument ? 3 : 0)
                 Text(" ").font(Theme.mono(9))
                 Text("dB").font(Theme.label(12)).foregroundStyle(Theme.dim)
-                Button("MON") {}
+                Button(Theme.legend("MON")) {}
                     .buttonStyle(HWButtonStyle(compact: true))
                     .hidden()
             }
@@ -154,8 +154,8 @@ struct MeterCell: View {
             Text("\(index + 1)")
                 .font(Theme.label(12))
                 .foregroundStyle(isLTC ? Theme.green : Theme.text)
-            Button("MON", action: onMonitor)
-                .buttonStyle(HWButtonStyle(lit: isMonitored, color: Theme.amber, compact: true))
+            Button(Theme.legend("MON"), action: onMonitor)
+                .buttonStyle(HWButtonStyle(lit: isMonitored, color: Theme.monitorKey, compact: true))
                 .help("Listen to this input on the monitor output")
         }
         .frame(width: 44)
@@ -180,16 +180,16 @@ struct OutputsPanel: View {
                 HStack(spacing: 4) {
                     FieldLabel("ASSIGN")
                     Spacer()
-                    Button("◀ PREV") { audio.step(-1) }
+                    Button(Theme.legend("◀ PREV")) { audio.step(-1) }
                         .buttonStyle(HWButtonStyle(compact: true))
-                    Button("NEXT ▶") { audio.step(1) }
+                    Button(Theme.legend("NEXT ▶")) { audio.step(1) }
                         .buttonStyle(HWButtonStyle(compact: true))
-                    Button("ALL OFF") { audio.allOff() }
+                    Button(Theme.legend("ALL OFF")) { audio.allOff() }
                         .buttonStyle(HWButtonStyle(lit: audio.anythingAudible, color: Theme.red, compact: true))
                         .help("Silences every output and stops listening to inputs")
                 }
                 if audio.outputNames.isEmpty {
-                    Text(audio.isRunning ? "NO OUTPUT DEVICE" : "ENGINE OFF")
+                    Text(Theme.legend(audio.isRunning ? "NO OUTPUT DEVICE" : "ENGINE OFF"))
                         .font(Theme.label(13))
                         .foregroundStyle(Theme.dim)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -210,9 +210,9 @@ struct OutputsPanel: View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 9) {
             GridRow {
                 FieldLabel("SIGNAL")
-                HStack(spacing: 4) {
+                KeyGroup {
                     ForEach(Waveform.allCases) { waveform in
-                        Button(waveform.label) { audio.waveform = waveform }
+                        Button(Theme.legend(waveform.label)) { audio.waveform = waveform }
                             .buttonStyle(HWButtonStyle(lit: audio.waveform == waveform, compact: true))
                     }
                 }
@@ -220,14 +220,16 @@ struct OutputsPanel: View {
             GridRow {
                 FieldLabel("FREQ")
                 HStack(spacing: 4) {
-                    ForEach(presets, id: \.value) { preset in
-                        Button(preset.label) { audio.frequency = preset.value }
-                            .buttonStyle(HWButtonStyle(lit: audio.frequency == preset.value, compact: true))
+                    KeyGroup {
+                        ForEach(presets, id: \.value) { preset in
+                            Button(Theme.legend(preset.label)) { audio.frequency = preset.value }
+                                .buttonStyle(HWButtonStyle(lit: audio.frequency == preset.value, compact: true))
+                        }
                     }
                     Slider(value: Binding(get: { log10(audio.frequency) },
                                           set: { audio.frequency = pow(10, $0).rounded() }),
                            in: log10(20)...log10(20_000))
-                        .tint(Theme.amber)
+                        .tint(Theme.value(Theme.amber))
                     Text(audio.frequency >= 1000 ? String(format: "%.2f kHz", audio.frequency / 1000) : "\(Int(audio.frequency)) Hz")
                         .readout(Theme.amber, width: 80)
                 }
@@ -239,7 +241,7 @@ struct OutputsPanel: View {
                 HStack(spacing: 4) {
                     Slider(value: Binding(get: { audio.levelDB }, set: { audio.levelDB = ($0 * 2).rounded() / 2 }),
                            in: -60...0)
-                        .tint(Theme.amber)
+                        .tint(Theme.value(Theme.amber))
                     Text(String(format: "%.1f dBFS", audio.levelDB))
                         .readout(audio.levelDB > -6 ? Theme.red : Theme.amber, width: 90)
                 }
@@ -258,7 +260,7 @@ struct OutputsPanel: View {
                     .disabled(audio.outputNames.isEmpty)
                     Slider(value: Binding(get: { audio.monitorLevelDB }, set: { audio.monitorLevelDB = ($0 * 2).rounded() / 2 }),
                            in: -60...0)
-                        .tint(Theme.amber)
+                        .tint(Theme.value(Theme.amber))
                     Text(String(format: "%.1f dB", audio.monitorLevelDB))
                         .readout(audio.monitorLevelDB > -6 ? Theme.red : Theme.amber, width: 90)
                 }
@@ -278,9 +280,9 @@ struct OutputCell: View {
                 .font(Theme.label(13))
                 .foregroundStyle(source == .off ? Theme.dim : Theme.text)
             HStack(spacing: 3) {
-                Button("GEN") { audio.toggle(index, .generator) }
-                    .buttonStyle(HWButtonStyle(lit: source == .generator, compact: true))
-                Button("LTC") { audio.toggle(index, .ltc) }
+                Button(Theme.legend("GEN")) { audio.toggle(index, .generator) }
+                    .buttonStyle(HWButtonStyle(lit: source == .generator, color: Theme.generatorKey, compact: true))
+                Button(Theme.legend("LTC")) { audio.toggle(index, .ltc) }
                     .buttonStyle(HWButtonStyle(lit: source == .ltc, color: Theme.ltcKey, compact: true))
             }
         }

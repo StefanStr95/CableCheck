@@ -19,9 +19,9 @@ struct OSCConnectionBar: View {
     var body: some View {
         Panel("CONNECTION") {
             HStack(spacing: 10) {
-                HStack(spacing: 4) {
+                KeyGroup {
                     ForEach(OSCTransport.allCases) { transport in
-                        Button(transport.label) { osc.setTransport(transport) }
+                        Button(Theme.legend(transport.label)) { osc.setTransport(transport) }
                             .buttonStyle(HWButtonStyle(lit: osc.transport == transport, compact: true))
                             .help(transport.help)
                     }
@@ -52,7 +52,7 @@ struct OSCConnectionBar: View {
                     .onSubmit { osc.applyNetwork() }
                     .insetField()
                     .frame(width: 64)
-                Button("APPLY") { osc.applyNetwork() }
+                Button(Theme.legend("APPLY")) { osc.applyNetwork() }
                     .buttonStyle(HWButtonStyle(compact: true))
 
                 Spacer(minLength: 8)
@@ -74,7 +74,7 @@ struct OSCConnectionBar: View {
                 .foregroundStyle(tcpFailed ? Theme.red : Theme.dim)
                 .lineLimit(1)
         } else {
-            Text("THIS MAC  " + (osc.localAddresses.isEmpty ? "no network" : osc.localAddresses.joined(separator: "  ")))
+            Text(Theme.legend("THIS MAC") + "  " + (osc.localAddresses.isEmpty ? "no network" : osc.localAddresses.joined(separator: "  ")))
                 .font(Theme.mono(10))
                 .foregroundStyle(Theme.dim)
                 .lineLimit(1)
@@ -89,10 +89,10 @@ struct OSCConnectionBar: View {
     private var tcpText: String {
         let clients = osc.tcpClients == 1 ? "1 CLIENT" : "\(osc.tcpClients) CLIENTS"
         switch osc.tcpOut {
-        case .off: return "SENDING TO \(clients) ON THE LISTEN PORT"
-        case .connecting: return "CONNECTING…   \(clients) IN"
-        case .connected: return "CONNECTED   \(clients) IN"
-        case let .failed(text): return "NOT CONNECTED: \(text.uppercased())"
+        case .off: return Theme.legend("SENDING TO \(clients) ON THE LISTEN PORT")
+        case .connecting: return Theme.legend("CONNECTING…   \(clients) IN")
+        case .connected: return Theme.legend("CONNECTED   \(clients) IN")
+        case let .failed(text): return Theme.legend("NOT CONNECTED") + ": " + Theme.caps(text)
         }
     }
 }
@@ -104,15 +104,15 @@ struct OSCControlPanel: View {
     var body: some View {
         Panel(title: direction == .output ? "OSC OUT" : "OSC IN", fillHeight: true, accessory: {
             HStack(spacing: 4) {
-                Button("RESET") { osc.reset(direction) }
+                Button(Theme.legend("RESET")) { osc.reset(direction) }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .help(direction == .output
                           ? "Puts all faders and buttons back to rest. Nothing is sent."
                           : "Clears the received fader and button states")
                     .padding(.trailing, 6)
-                Button("+ FADER") { osc.add(.fader, direction) }
+                Button(Theme.legend("+ FADER")) { osc.add(.fader, direction) }
                     .buttonStyle(HWButtonStyle(compact: true))
-                Button("+ BUTTON") { osc.add(.button, direction) }
+                Button(Theme.legend("+ BUTTON")) { osc.add(.button, direction) }
                     .buttonStyle(HWButtonStyle(compact: true))
             }
         }) {
@@ -175,11 +175,13 @@ struct OSCButtonCell: View {
                 if isOutput {
                     MomentaryPad(lit: lit, color: Theme.amber,
                                  onPress: { osc.press(control.id) }, onRelease: { osc.release(control.id) }) {
-                        Text(control.buttonMode == .toggle ? (lit ? "ON" : "OFF") : "PUSH")
+                        Text(Theme.legend(control.buttonMode == .toggle ? (lit ? "ON" : "OFF") : "PUSH"))
                             .font(Theme.label(12))
                     }
                 } else {
-                    if Theme.isModern {
+                    if Theme.isSonaCue {
+                        KeyCap(lit: lit, color: Theme.oscIn)
+                    } else if Theme.isModern {
                         RoundedRectangle(cornerRadius: 6)
                             .fill(lit ? Theme.oscIn : Theme.oscIn.opacity(0.08))
                             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(lit ? Theme.oscIn : Theme.edge, lineWidth: 1))
@@ -212,16 +214,16 @@ struct OSCAddressRow: View {
         VStack(spacing: 5) {
             TextField("/address", text: Binding(get: { control.address },
                                                 set: { text in osc.update(control.id) { $0.address = text } }))
-                .insetField(size: 10)
+                .insetField(size: 10, code: true)
             HStack(spacing: 4) {
                 if control.direction == .input {
-                    Button(osc.learning == control.id ? "WAITING…" : "LEARN") {
+                    Button(Theme.legend(osc.learning == control.id ? "WAITING…" : "LEARN")) {
                         osc.learning = osc.learning == control.id ? nil : control.id
                     }
                     .buttonStyle(HWButtonStyle(lit: osc.learning == control.id, color: Theme.oscIn, compact: true))
                 }
                 Spacer(minLength: 0)
-                Button("SETUP") { showSettings = true }
+                Button(Theme.legend("SETUP")) { showSettings = true }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .popover(isPresented: $showSettings, arrowEdge: .bottom) {
                         OSCControlSettings(id: control.id)
@@ -274,7 +276,7 @@ struct OSCControlSettings: View {
                 }
                 GridRow {
                     FieldLabel("")
-                    Button("REMOVE") {
+                    Button(Theme.legend("REMOVE")) {
                         dismiss()
                         osc.remove(id)
                     }

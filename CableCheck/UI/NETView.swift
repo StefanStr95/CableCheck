@@ -19,9 +19,9 @@ struct NETConnectionBar: View {
     var body: some View {
         Panel("CONNECTION · RAW DATA") {
             HStack(spacing: 10) {
-                HStack(spacing: 4) {
+                KeyGroup {
                     ForEach(RawTransport.allCases) { transport in
-                        Button(transport.label) { net.setTransport(transport) }
+                        Button(Theme.legend(transport.label)) { net.setTransport(transport) }
                             .buttonStyle(HWButtonStyle(lit: net.transport == transport, compact: true))
                     }
                 }
@@ -51,7 +51,7 @@ struct NETConnectionBar: View {
                     .onSubmit { net.applyNetwork() }
                     .insetField()
                     .frame(width: 64)
-                Button("APPLY") { net.applyNetwork() }
+                Button(Theme.legend("APPLY")) { net.applyNetwork() }
                     .buttonStyle(HWButtonStyle(compact: true))
 
                 Spacer(minLength: 8)
@@ -73,7 +73,7 @@ struct NETConnectionBar: View {
                 .foregroundStyle(tcpFailed ? Theme.red : Theme.dim)
                 .lineLimit(1)
         } else {
-            Text("THIS MAC  " + (net.localAddresses.isEmpty ? "no network" : net.localAddresses.joined(separator: "  ")))
+            Text(Theme.legend("THIS MAC") + "  " + (net.localAddresses.isEmpty ? "no network" : net.localAddresses.joined(separator: "  ")))
                 .font(Theme.mono(10))
                 .foregroundStyle(Theme.dim)
                 .lineLimit(1)
@@ -88,10 +88,10 @@ struct NETConnectionBar: View {
     private var tcpText: String {
         let clients = net.tcpClients == 1 ? "1 CLIENT" : "\(net.tcpClients) CLIENTS"
         switch net.tcpOut {
-        case .off: return "SENDING TO \(clients) ON THE LISTEN PORT"
-        case .connecting: return "CONNECTING…   \(clients) IN"
-        case .connected: return "CONNECTED   \(clients) IN"
-        case let .failed(text): return "NOT CONNECTED: \(text.uppercased())"
+        case .off: return Theme.legend("SENDING TO \(clients) ON THE LISTEN PORT")
+        case .connecting: return Theme.legend("CONNECTING…   \(clients) IN")
+        case .connected: return Theme.legend("CONNECTED   \(clients) IN")
+        case let .failed(text): return Theme.legend("NOT CONNECTED") + ": " + Theme.caps(text)
         }
     }
 }
@@ -101,7 +101,7 @@ struct NETSendPanel: View {
 
     var body: some View {
         Panel(title: "SEND", fillHeight: true, accessory: {
-            Button("+ MESSAGE") { net.add() }
+            Button(Theme.legend("+ MESSAGE")) { net.add() }
                 .buttonStyle(HWButtonStyle(compact: true))
         }) {
             ScrollView(.vertical) {
@@ -127,31 +127,31 @@ struct NETMessageRow: View {
     var body: some View {
         let bytes = message.bytes
         HStack(spacing: 6) {
-            Button("SEND") { net.send(message.id) }
+            Button(Theme.legend("SEND")) { net.send(message.id) }
                 .buttonStyle(HWButtonStyle(color: Theme.amber, compact: true))
                 .disabled(bytes == nil || bytes?.isEmpty == true)
-            HStack(spacing: 2) {
+            KeyGroup(spacing: 2) {
                 ForEach(RawMessage.Mode.allCases, id: \.self) { mode in
-                    Button(mode.label) { net.update(message.id) { $0.mode = mode } }
+                    Button(Theme.legend(mode.label)) { net.update(message.id) { $0.mode = mode } }
                         .buttonStyle(HWButtonStyle(lit: message.mode == mode, compact: true))
                 }
             }
             TextField(message.mode == .hex ? "02 50 4F 4E 03" : "text", text: Binding(
                 get: { message.text }, set: { text in net.update(message.id) { $0.text = text } }))
                 .onSubmit { net.send(message.id) }
-                .insetField()
+                .insetField(code: true)
                 .overlay(alignment: .trailing) {
                     if bytes == nil {
-                        Text("NOT HEX")
+                        Text(Theme.legend("NOT HEX"))
                             .font(Theme.label(9))
                             .foregroundStyle(Theme.red)
                             .padding(.trailing, 6)
                     }
                 }
             if message.mode == .text {
-                HStack(spacing: 2) {
+                KeyGroup(spacing: 2) {
                     ForEach(RawMessage.Ending.allCases, id: \.self) { ending in
-                        Button(ending.label) { net.update(message.id) { $0.ending = ending } }
+                        Button(Theme.legend(ending.label)) { net.update(message.id) { $0.ending = ending } }
                             .buttonStyle(HWButtonStyle(lit: message.ending == ending, compact: true))
                     }
                 }
@@ -166,7 +166,8 @@ struct NETMessageRow: View {
                 .help("Remove this message")
         }
         .padding(6)
-        .recessed()
+        .padding(.leading, Theme.isSonaCue ? 6 : 0)
+        .recessed(spine: Theme.netIn)
     }
 }
 
@@ -175,7 +176,7 @@ struct NETReceivedPanel: View {
 
     var body: some View {
         Panel(title: "RECEIVED", fillHeight: true, accessory: {
-            Button("CLEAR") { net.clearReceived() }
+            Button(Theme.legend("CLEAR")) { net.clearReceived() }
                 .buttonStyle(HWButtonStyle(compact: true))
         }) {
             ScrollView(.vertical) {
@@ -186,10 +187,10 @@ struct NETReceivedPanel: View {
                                 .font(Theme.mono(9.5))
                                 .foregroundStyle(Theme.dim)
                             Text(item.text)
-                                .font(Theme.mono(11, .semibold))
+                                .font(Theme.code(11, .semibold))
                                 .foregroundStyle(Theme.netIn)
                             Text(item.hex)
-                                .font(Theme.mono(10))
+                                .font(Theme.code(10))
                                 .foregroundStyle(Theme.text.opacity(0.75))
                         }
                         .textSelection(.enabled)
@@ -202,7 +203,7 @@ struct NETReceivedPanel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
                 if net.received.isEmpty {
-                    Text("NOTHING RECEIVED")
+                    Text(Theme.legend("NOTHING RECEIVED"))
                         .font(Theme.label(13))
                         .foregroundStyle(Theme.dim)
                 }

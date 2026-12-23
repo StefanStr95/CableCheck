@@ -44,7 +44,7 @@ struct PTPNetworkBar: View {
                         .padding(.leading, 14)
                         .help("Versions 1 (Dante) and 2 (AES67, ST 2110) use the two UDP ports. gPTP, the clock of Milan and AVB, does not use IP.")
                 case .sockets:
-                    Button("LISTEN") { ptp.setListening(!ptp.listening) }
+                    Button(Theme.legend("LISTEN")) { ptp.setListening(!ptp.listening) }
                         .buttonStyle(HWButtonStyle(lit: ptp.listening, compact: true))
                         .help("Takes UDP ports \(String(ptp.eventPort)) and \(String(ptp.generalPort)) to read the network clock. A PTP program on this Mac that wants the ports for itself, a virtual soundcard for one, does not get them while they are taken here: start it first, or leave this off. Off after every start.")
                         .padding(.trailing, 4)
@@ -63,23 +63,23 @@ struct PTPNetworkBar: View {
 
                 Spacer(minLength: 8)
                 if let error = ptp.eventError ?? ptp.generalError {
-                    Text("CANNOT LISTEN: \(error.uppercased())")
+                    Text(Theme.legend("CANNOT LISTEN") + ": " + Theme.caps(error))
                         .font(Theme.label(11))
                         .foregroundStyle(Theme.red)
                         .lineLimit(1)
                         .help("Another program on this Mac holds the PTP port for itself, for example a virtual soundcard for audio networks.")
                 } else if let failed = ptp.unreadable.keys.sorted().first, let reason = ptp.unreadable[failed] {
-                    Text("\(failed.uppercased()) NOT READ: \(reason.uppercased())")
+                    Text(Theme.caps(failed) + (Theme.isSonaCue ? " not read: " : " NOT READ: ") + Theme.caps(reason))
                         .font(Theme.label(11))
                         .foregroundStyle(Theme.red)
                         .lineLimit(1)
                         .help("PTP on \(failed) is not read, although it has a link. CableCheck tries again every half minute.")
                 } else {
-                    Text("LISTENS ONLY")
+                    Text(Theme.legend("LISTENS ONLY"))
                         .font(Theme.label(10.5))
                         .foregroundStyle(Theme.dim)
                         .help("CableCheck never sends PTP: a clock that speaks takes part in the election of the master.")
-                    Text("THIS MAC  " + (ptp.localAddresses.isEmpty ? "no network" : ptp.localAddresses.joined(separator: "  ")))
+                    Text(Theme.legend("THIS MAC") + "  " + (ptp.localAddresses.isEmpty ? "no network" : ptp.localAddresses.joined(separator: "  ")))
                         .font(Theme.mono(10))
                         .foregroundStyle(Theme.dim)
                         .lineLimit(1)
@@ -96,11 +96,11 @@ struct PTPDomainPanel: View {
     var body: some View {
         Panel(title: "NETWORK CLOCK", fillHeight: true, accessory: {
             HStack(spacing: 4) {
-                Button("LOG PACKETS") { ptp.logPackets.toggle() }
+                Button(Theme.legend("LOG PACKETS")) { ptp.logPackets.toggle() }
                     .buttonStyle(HWButtonStyle(lit: ptp.logPackets, compact: true))
                     .help("Writes every PTP message to the log. Changes of master and faults are logged in any case.")
                     .padding(.trailing, 6)
-                Button("CLEAR") { ptp.clear() }
+                Button(Theme.legend("CLEAR")) { ptp.clear() }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .help("Forgets every clock seen so far")
             }
@@ -108,10 +108,10 @@ struct PTPDomainPanel: View {
             if ptp.domains.isEmpty {
                 let off = ptp.source == .sockets && !ptp.listening
                 VStack(spacing: 6) {
-                    Text(off ? "PTP IS OFF" : "NO PTP RECEIVED")
+                    Text(Theme.legend(off ? "PTP IS OFF" : "NO PTP RECEIVED"))
                         .font(Theme.label(13))
                     Text(off
-                        ? "LISTEN takes UDP ports \(String(ptp.eventPort)) and \(String(ptp.generalPort)) and shows the network clock of Dante, AES67 and ST 2110. With capture permission, which the installer of Wireshark sets up, CableCheck reads the clock without taking the ports, and that of Milan too."
+                        ? "\(Theme.legend("LISTEN")) takes UDP ports \(String(ptp.eventPort)) and \(String(ptp.generalPort)) and shows the network clock of Dante, AES67 and ST 2110. With capture permission, which the installer of Wireshark sets up, CableCheck reads the clock without taking the ports, and that of Milan too."
                         : "Listening for the network clock of Dante, AES67, ST 2110 and Milan. Every clock domain that is heard appears here.")
                         .font(Theme.label(10.5))
                         .multilineTextAlignment(.center)
@@ -154,7 +154,7 @@ struct PTPDomainPanel: View {
                         }
                         StatusLamp(label: "FAULT", on: domain.state != .running || domain.followUpMissing, color: Theme.red)
                         Spacer(minLength: 8)
-                        Text(domain.key.usedBy.uppercased())
+                        Text(Theme.caps(domain.key.usedBy))
                             .font(Theme.label(10.5))
                             .foregroundStyle(Theme.dim)
                     }
@@ -175,12 +175,12 @@ struct PTPStatusWindow: View {
         let good = domain.state == .running
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("GRANDMASTER")
+                Text(Theme.legend("GRANDMASTER"))
                     .font(Theme.label(10.5))
                     .foregroundStyle(Theme.dim)
                 Text(domain.grandmaster?.identity ?? "— — —")
                     .font(Theme.mono(24, .semibold))
-                    .foregroundStyle(good ? Theme.ptp : Theme.ptp.opacity(0.4))
+                    .foregroundStyle(Theme.value(Theme.ptp).opacity(good ? 1 : 0.4))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .textSelection(.enabled)
@@ -193,10 +193,10 @@ struct PTPStatusWindow: View {
             VStack(alignment: .trailing, spacing: 5) {
                 Text(stateText)
                     .font(Theme.isModern ? Theme.mono(18, .heavy) : Theme.title(26))
-                    .foregroundStyle(good ? Theme.ptp : Theme.red)
+                    .foregroundStyle(!good ? Theme.red : Theme.isSonaCue ? Theme.green : Theme.ptp)
                     .lineLimit(1)
                     .fixedSize()
-                Text(domain.key.place.uppercased())
+                Text(Theme.caps(domain.key.place))
                     .font(Theme.label(10.5))
                     .foregroundStyle(Theme.dim)
             }
@@ -210,10 +210,10 @@ struct PTPStatusWindow: View {
 
     private var stateText: String {
         switch domain.state {
-        case .running: return "SYNC OK"
-        case .conflict: return "\(max(2, domain.masters)) MASTERS"
-        case .lost: return "SYNC LOST"
-        case .noMaster: return "NO MASTER"
+        case .running: return Theme.legend("SYNC OK")
+        case .conflict: return Theme.legend("\(max(2, domain.masters)) MASTERS")
+        case .lost: return Theme.legend("SYNC LOST")
+        case .noMaster: return Theme.legend("NO MASTER")
         }
     }
 
@@ -230,13 +230,13 @@ struct PTPStatusWindow: View {
     }
 
     private var masterText: String {
-        guard let master = domain.master else { return "NO MASTER HEARD" }
+        guard let master = domain.master else { return Theme.legend("NO MASTER HEARD") }
         let name = master.clock + (master.port == 1 ? "" : "#\(master.port)")
         let own = ptp.isLocal(master.host) ? " (this Mac)" : ""
         if let grandmaster = domain.grandmaster, grandmaster.stepsRemoved > 0 || !name.hasPrefix(grandmaster.identity) {
-            return "VIA \(name)  AT \(master.host)\(own)"
+            return Theme.legend("VIA") + " \(name)  " + Theme.legend("AT") + " \(master.host)\(own)"
         }
-        return "AT \(master.host)\(own)"
+        return Theme.legend("AT") + " \(master.host)\(own)"
     }
 }
 
@@ -344,7 +344,7 @@ struct PTPClocksPanel: View {
         let domain = ptp.domains.first { $0.key == ptp.selected }
         Panel(title: "CLOCKS", fillHeight: true, accessory: {
             if let domain {
-                FieldLabel("\(domain.clocks.count) ON \(domain.key.place.uppercased())")
+                FieldLabel("\(domain.clocks.count) ON \(Theme.caps(domain.key.place))")
             }
         }) {
             if let domain {
@@ -356,7 +356,7 @@ struct PTPClocksPanel: View {
                     }
                 }
             } else {
-                Text("NO CLOCKS")
+                Text(Theme.legend("NO CLOCKS"))
                     .font(Theme.label(13))
                     .foregroundStyle(Theme.dim)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -394,22 +394,22 @@ struct PTPClockRow: View {
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 6)
-        .recessed()
+        .recessed(spine: clock.active && clock.role == .master ? Theme.ptp : Color.white.opacity(0.3))
         .help(help)
     }
 
     private var roleText: String {
         switch clock.role {
-        case .master: return "MASTER"
-        case .slave: return "SLAVE"
-        case .quiet: return "QUIET"
+        case .master: return Theme.legend("MASTER")
+        case .slave: return Theme.legend("SLAVE")
+        case .quiet: return Theme.legend("QUIET")
         }
     }
 
     private var rateText: String {
         switch clock.role {
-        case .master: return clock.syncRate > 0 ? "SYNC " + ptpRateText(clock.syncRate) : "ANNOUNCES"
-        case .slave: return "ASKS " + ptpRateText(clock.requestRate)
+        case .master: return clock.syncRate > 0 ? Theme.legend("SYNC") + " " + ptpRateText(clock.syncRate) : Theme.legend("ANNOUNCES")
+        case .slave: return Theme.legend("ASKS") + " " + ptpRateText(clock.requestRate)
         case .quiet: return ""
         }
     }

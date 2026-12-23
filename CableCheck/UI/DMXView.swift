@@ -28,7 +28,7 @@ struct DMXNetworkBar: View {
             HStack(spacing: 10) {
                 LED(on: dmx.artnetError == nil, color: Theme.green)
                 FieldLabel("ART-NET  PORT \(String(dmx.artnetPort))")
-                Button("FIND NODES") { dmx.findNodes() }
+                Button(Theme.legend("FIND NODES")) { dmx.findNodes() }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .help("Sends an ArtPoll to the network. Nodes that answer are listed in the log.")
 
@@ -42,17 +42,17 @@ struct DMXNetworkBar: View {
                     .insetField()
                     .frame(width: 110)
                     .help("sACN universes to listen to by multicast, for example 1-16, 21. Packets sent straight to this Mac arrive in any case.")
-                Button("APPLY") { dmx.applyUniverses() }
+                Button(Theme.legend("APPLY")) { dmx.applyUniverses() }
                     .buttonStyle(HWButtonStyle(compact: true))
 
                 Spacer(minLength: 8)
                 if let error = dmx.artnetError ?? dmx.sacnError {
-                    Text("CANNOT LISTEN: \(error.uppercased())")
+                    Text(Theme.legend("CANNOT LISTEN") + ": " + Theme.caps(error))
                         .font(Theme.label(11))
                         .foregroundStyle(Theme.red)
                         .lineLimit(1)
                 } else {
-                    Text("THIS MAC  " + (dmx.localAddresses.isEmpty ? "no network" : dmx.localAddresses.joined(separator: "  ")))
+                    Text(Theme.legend("THIS MAC") + "  " + (dmx.localAddresses.isEmpty ? "no network" : dmx.localAddresses.joined(separator: "  ")))
                         .font(Theme.mono(10))
                         .foregroundStyle(Theme.dim)
                         .lineLimit(1)
@@ -70,21 +70,21 @@ struct DMXInputPanel: View {
     var body: some View {
         Panel(title: "DMX IN", fillHeight: true, accessory: {
             HStack(spacing: 4) {
-                Button("LOG CHANGES") { dmx.logChanges.toggle() }
+                Button(Theme.legend("LOG CHANGES")) { dmx.logChanges.toggle() }
                     .buttonStyle(HWButtonStyle(lit: dmx.logChanges, compact: true))
                     .help("Writes a log line when levels of a received universe change")
-                Button(percent ? "PERCENT" : "0-255") { percent.toggle() }
+                Button(Theme.legend(percent ? "PERCENT" : "0-255")) { percent.toggle() }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .help("Shows levels as 0 to 255 or in percent")
                     .padding(.trailing, 6)
-                Button("CLEAR") { dmx.clearInput() }
+                Button(Theme.legend("CLEAR")) { dmx.clearInput() }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .help("Forgets every universe seen so far")
             }
         }) {
             if dmx.streams.isEmpty {
                 VStack(spacing: 6) {
-                    Text("NO DMX RECEIVED")
+                    Text(Theme.legend("NO DMX RECEIVED"))
                         .font(Theme.label(13))
                     Text("Listening for Art-Net and sACN. Every universe that arrives appears here.")
                         .font(Theme.label(10.5))
@@ -100,7 +100,7 @@ struct DMXInputPanel: View {
                             } label: {
                                 HStack(spacing: 5) {
                                     LED(on: stream.active, color: stream.sources > 1 ? Theme.red : Theme.dmxIn, size: 6)
-                                    Text("\(stream.key.proto.label) \(stream.key.universe)")
+                                    Text(Theme.legend("\(stream.key.proto.label) \(stream.key.universe)"))
                                 }
                             }
                             .buttonStyle(HWButtonStyle(lit: dmx.selected == stream.key, compact: true))
@@ -117,7 +117,7 @@ struct DMXInputPanel: View {
                             .foregroundStyle(stream.active ? Theme.text : Theme.dim)
                             .lineLimit(1)
                         if stream.sources > 1 {
-                            Text("\(stream.sources) SOURCES")
+                            Text(Theme.legend("\(stream.sources) SOURCES"))
                                 .font(Theme.label(10.5))
                                 .foregroundStyle(Theme.red)
                                 .help("More than one sender on this universe. Receivers will flicker between them or merge them.")
@@ -134,12 +134,12 @@ struct DMXInputPanel: View {
     }
 
     private func details(_ stream: DMXStreamInfo) -> String {
-        guard stream.active else { return "LOST   last from \(stream.sender)" }
-        var parts = ["FROM \(stream.sender)" + (dmx.isLocal(stream.sender) ? " (this Mac)" : "")]
+        guard stream.active else { return Theme.legend("LOST") + "   last from \(stream.sender)" }
+        var parts = [Theme.legend("FROM") + " \(stream.sender)" + (dmx.isLocal(stream.sender) ? " (this Mac)" : "")]
         if !stream.name.isEmpty { parts.append("\"\(stream.name)\"") }
         parts.append("\(stream.channels) CH")
         if stream.packetsPerSecond > 0 { parts.append("\(Int(stream.packetsPerSecond)) /s") }
-        if let priority = stream.priority { parts.append("PRIORITY \(priority)") }
+        if let priority = stream.priority { parts.append(Theme.legend("PRIORITY \(priority)")) }
         if stream.key.proto == .artnet { parts.append("NET:SUB:UNI \(ArtNet.addressText(stream.key.universe))") }
         return parts.joined(separator: "   ")
     }
@@ -172,7 +172,7 @@ struct DMXGrid: View {
         Canvas { context, size in
             let cell = DMXGrid.cell(in: size)
             let color = Theme.dmxIn
-            let fontSize: CGFloat = cell.width >= 21 ? 9.5 : cell.width >= 18 ? 8.5 : 7.5
+            let fontSize: CGFloat = cell.width >= 21 ? (Theme.isSonaCue ? 9 : 9.5) : cell.width >= 18 ? 8.5 : 7.5
             var cache: [Int: GraphicsContext.ResolvedText] = [:]
 
             for column in 0..<DMXGrid.columns where column % 4 == 0 || column == DMXGrid.columns - 1 {
@@ -248,20 +248,20 @@ struct DMXOutputPanel: View {
     var body: some View {
         Panel(title: "DMX OUT", fillHeight: true, accessory: {
             HStack(spacing: 4) {
-                Button("− FADER") { dmx.removeLastFader() }
+                Button(Theme.legend("− FADER")) { dmx.removeLastFader() }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .disabled(dmx.faders.isEmpty)
-                Button("+ FADER") { dmx.addFader() }
+                Button(Theme.legend("+ FADER")) { dmx.addFader() }
                     .buttonStyle(HWButtonStyle(compact: true))
             }
         }) {
             HStack(spacing: 8) {
-                Button(dmx.outEnabled ? "SENDING" : "OUTPUT OFF") { dmx.setOutEnabled(!dmx.outEnabled) }
+                Button(Theme.legend(dmx.outEnabled ? "SENDING" : "OUTPUT OFF")) { dmx.setOutEnabled(!dmx.outEnabled) }
                     .buttonStyle(HWButtonStyle(lit: dmx.outEnabled, color: Theme.amber))
                     .help("Sends the universe 40 times a second. Always off when the app starts.")
-                HStack(spacing: 4) {
+                KeyGroup {
                     ForEach(DMXProtocol.allCases) { proto in
-                        Button(proto.label) { dmx.outProtocol = proto }
+                        Button(Theme.legend(proto.label)) { dmx.outProtocol = proto }
                             .buttonStyle(HWButtonStyle(lit: dmx.outProtocol == proto, compact: true))
                     }
                 }
@@ -284,7 +284,7 @@ struct DMXOutputPanel: View {
                 }
                 Spacer(minLength: 4)
                 Text(dmx.outProtocol == .artnet ? "NET:SUB:UNI \(ArtNet.addressText(dmx.outUniverse))"
-                     : dmx.appliedTarget.isEmpty ? "MULTICAST \(SACN.multicastGroup(universe: dmx.outUniverse))" : "UNICAST")
+                     : dmx.appliedTarget.isEmpty ? Theme.legend("MULTICAST \(SACN.multicastGroup(universe: dmx.outUniverse))") : Theme.legend("UNICAST"))
                     .font(Theme.mono(10))
                     .foregroundStyle(Theme.dim)
             }
@@ -302,25 +302,25 @@ struct DMXOutputPanel: View {
                 FieldLabel("ALL OTHERS")
                 Slider(value: Binding(get: { Double(dmx.othersLevel) }, set: { dmx.othersLevel = Int($0.rounded()) }),
                        in: 0...255)
-                    .tint(Theme.amber)
+                    .tint(Theme.value(Theme.amber))
                     .help("Level of every channel that has no fader")
                 Text(dmxLevelText(dmx.othersLevel, percent: percent) + (percent ? " %" : ""))
                     .readout(Theme.amber, width: 54)
             }
             HStack(spacing: 6) {
                 FieldLabel("WALK")
-                Button("◀ PREV") { dmx.walk(-1) }
+                Button(Theme.legend("◀ PREV")) { dmx.walk(-1) }
                     .buttonStyle(HWButtonStyle(compact: true))
-                Button("NEXT ▶") { dmx.walk(1) }
+                Button(Theme.legend("NEXT ▶")) { dmx.walk(1) }
                     .buttonStyle(HWButtonStyle(compact: true))
-                Text(dmx.walkChannel.map { "CH \($0)" } ?? "OFF")
+                Text(dmx.walkChannel.map { "CH \($0)" } ?? Theme.legend("OFF"))
                     .readout(Theme.amber, width: 60, alignment: .center)
                     .help("One channel at full, step by step, to find what is patched where")
-                Button("OFF") { dmx.walk(nil) }
+                Button(Theme.legend("OFF")) { dmx.walk(nil) }
                     .buttonStyle(HWButtonStyle(compact: true))
                     .disabled(dmx.walkChannel == nil)
                 Spacer(minLength: 4)
-                Button("BLACKOUT") { dmx.blackout() }
+                Button(Theme.legend("BLACKOUT")) { dmx.blackout() }
                     .buttonStyle(HWButtonStyle(lit: dmx.anythingUp, color: Theme.red, compact: true))
                     .help("Sets all 512 channels to zero. The output keeps sending.")
             }

@@ -74,7 +74,7 @@ final class AboutPanel: NSPanel {
 }
 
 struct AboutView: View {
-    /// Fits both designs.
+    /// Fits every design.
     static let size = NSSize(width: 440, height: 406)
 
     @AppStorage(Design.key) private var design = Design.instrument
@@ -89,13 +89,13 @@ struct AboutView: View {
                 Text("Free software, without any warranty.")
                 Text(AppInfo.artNet)
             }
-            .font(Theme.isModern ? Theme.mono(10) : Theme.label(12))
+            .font(Theme.isModern ? Theme.mono(10) : Theme.label(Theme.isSonaCue ? 11.5 : 12))
             .foregroundStyle(Theme.dim)
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button("SOURCE CODE") { NSWorkspace.shared.open(AppInfo.sourceCode) }
+                Button(Theme.legend("SOURCE CODE")) { NSWorkspace.shared.open(AppInfo.sourceCode) }
                     .help(AppInfo.sourceCode.absoluteString)
-                Button("LICENSE") { NSWorkspace.shared.open(AppInfo.license) }
+                Button(Theme.legend("LICENSE")) { NSWorkspace.shared.open(AppInfo.license) }
                     .help("GNU General Public License, version 3")
             }
             .buttonStyle(HWButtonStyle())
@@ -112,16 +112,16 @@ struct AboutView: View {
         HStack(spacing: 14) {
             BrandMark()
                 .frame(width: 50, height: 50)
-            VStack(alignment: .leading, spacing: Theme.isModern ? 3 : -5) {
-                Text("CABLECHECK")
+            VStack(alignment: .leading, spacing: Theme.isInstrument ? -5 : 3) {
+                Text(Theme.isSonaCue ? "CableCheck" : "CABLECHECK")
                     .font(Theme.isModern ? Theme.mono(26, .heavy) : Theme.title(44))
                     .foregroundStyle(Theme.text)
-                Text("SIGNAL TESTER")
+                Text(Theme.legend("SIGNAL TESTER"))
                     .font(Theme.isModern ? Theme.mono(11, .semibold) : Theme.label(14))
-                    .tracking(Theme.isModern ? 2 : 1.2)
+                    .tracking(Theme.isSonaCue ? 0 : Theme.isModern ? 2 : 1.2)
                     .foregroundStyle(Theme.dim)
             }
-            .offset(y: Theme.isModern ? 0 : 4)
+            .offset(y: Theme.isInstrument ? 4 : 0)
         }
     }
 }
@@ -143,12 +143,12 @@ private struct RatingPlate: View {
             rule(vertical: false)
             cell("COPYRIGHT", AppInfo.copyright)
         }
-        .overlay(Rectangle().strokeBorder(line, lineWidth: 1))
-        .padding(.vertical, 14)
-        .padding(.horizontal, Theme.isModern ? 14 : 28)
+        .overlay(Rectangle().strokeBorder(Theme.isSonaCue ? .clear : line, lineWidth: 1))
+        .padding(.vertical, Theme.isSonaCue ? 6 : 14)
+        .padding(.horizontal, Theme.isInstrument ? 28 : Theme.isModern ? 14 : 4)
         .recessed(radius: 4)
         .overlay {
-            if !Theme.isModern {
+            if Theme.isInstrument {
                 VStack {
                     HStack { Screw(angle: 24); Spacer(); Screw(angle: -38) }
                     Spacer()
@@ -159,7 +159,7 @@ private struct RatingPlate: View {
         }
     }
 
-    private var line: Color { Theme.isModern ? Theme.edge : Theme.text.opacity(0.32) }
+    private var line: Color { Theme.isInstrument ? Theme.text.opacity(0.32) : Theme.edge }
 
     private func rule(vertical: Bool) -> some View {
         Rectangle().fill(line).frame(width: vertical ? 1 : nil, height: vertical ? nil : 1)
@@ -169,7 +169,7 @@ private struct RatingPlate: View {
         VStack(alignment: .leading, spacing: 2) {
             FieldLabel(caption)
             Text(value)
-                .font(Theme.isModern ? Theme.mono(12, .semibold) : Theme.label(15))
+                .font(Theme.isModern ? Theme.mono(12, .semibold) : Theme.label(Theme.isSonaCue ? 13 : 15))
                 .foregroundStyle(Theme.text)
                 .textSelection(.enabled)
         }

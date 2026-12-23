@@ -10,6 +10,19 @@ enum AppTab: String, CaseIterable, Identifiable {
     case ptp = "PTP"
 
     var id: String { rawValue }
+
+    /// Colour of the signal the tab is about.
+    var tint: Color {
+        switch self {
+        case .audio: return Theme.audio
+        case .timecode: return Theme.green
+        case .osc: return Theme.oscIn
+        case .midi: return Theme.midiIn
+        case .dmx: return Theme.dmxIn
+        case .net: return Theme.netIn
+        case .ptp: return Theme.ptp
+        }
+    }
 }
 
 struct RootView: View {
@@ -44,6 +57,7 @@ struct RootView: View {
                     case .ptp: PTPView()
                     }
                 }
+                .environment(\.signalTint, tab.tint)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
 
@@ -62,6 +76,7 @@ struct RootView: View {
             }
         }
         .id(design)
+        .tint(Theme.isSonaCue ? Color.white : nil)
         .background(Faceplate())
         .ignoresSafeArea(.container, edges: .top)
     }
@@ -73,7 +88,7 @@ struct SplitHandle: View {
         Faceplate(color: Theme.panel)
             .frame(height: 9)
             .overlay {
-                if Theme.isModern {
+                if !Theme.isInstrument {
                     Capsule().fill(Theme.edge).frame(width: 46, height: 3)
                 } else {
                     // Grip ridges.
@@ -97,7 +112,12 @@ struct HeaderBar: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            if Theme.isModern {
+            if Theme.isSonaCue {
+                Text("CableCheck")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize()
+            } else if Theme.isModern {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("CABLECHECK")
                         .font(Theme.mono(15, .heavy))
@@ -124,9 +144,9 @@ struct HeaderBar: View {
                     .offset(y: 2)
                 }
             }
-            HStack(spacing: 5) {
+            KeyGroup(spacing: 5) {
                 ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { index, item in
-                    Button(item.rawValue) { tab = item }
+                    Button(Theme.legend(item.rawValue)) { tab = item }
                         .buttonStyle(HWButtonStyle(lit: tab == item))
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                 }
@@ -180,8 +200,8 @@ struct ActivityIndicator: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(channel.rawValue)
-                .font(Theme.label(10))
-                .foregroundStyle(Theme.isModern ? Theme.dim : Theme.text)
+                .font(Theme.label(Theme.isSonaCue ? 9.5 : 10))
+                .foregroundStyle(Theme.isInstrument ? Theme.text : Theme.dim)
             HStack(spacing: 7) {
                 lamp("IN", output: false, color: Theme.green)
                 // The network clock is only listened to.

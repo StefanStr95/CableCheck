@@ -21,7 +21,7 @@ struct MIDIInputsPanel: View {
 
     var body: some View {
         Panel(title: "MIDI IN", fillHeight: true, accessory: {
-            Button("LOG CLOCK + MTC") { midi.logRealtime.toggle() }
+            Button(Theme.legend("LOG CLOCK + MTC")) { midi.logRealtime.toggle() }
                 .buttonStyle(HWButtonStyle(lit: midi.logRealtime, color: Theme.midiKey, compact: true))
                 .help("Also log clock, active sensing and MTC quarter frames")
         }) {
@@ -31,7 +31,7 @@ struct MIDIInputsPanel: View {
                     .foregroundStyle(Theme.red)
             }
             if midi.inputs.isEmpty {
-                Text("NO MIDI INPUTS")
+                Text(Theme.legend("NO MIDI INPUTS"))
                     .font(Theme.label(13))
                     .foregroundStyle(Theme.dim)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,7 +56,7 @@ struct MIDIInputRow: View {
         let enabled = midi.isEnabled(port)
         HStack(spacing: 10) {
             LED(on: midi.activeInputs.contains(port.id), color: Theme.midiIn)
-            Button(enabled ? "ON" : "OFF") { midi.setEnabled(port, !enabled) }
+            Button(Theme.legend(enabled ? "ON" : "OFF")) { midi.setEnabled(port, !enabled) }
                 .buttonStyle(HWButtonStyle(lit: enabled, color: Theme.midiKey, compact: true))
                 .disabled(port.isVirtual)
             Text(port.name)
@@ -64,13 +64,13 @@ struct MIDIInputRow: View {
                 .foregroundStyle(enabled ? Theme.text : Theme.dim)
                 .lineLimit(1)
             if port.isVirtual {
-                Text("VIRTUAL")
+                Text(Theme.legend("VIRTUAL"))
                     .font(Theme.label(8.5))
-                    .foregroundStyle(Theme.isModern ? Theme.midiIn : Theme.dim)
+                    .foregroundStyle(Theme.isInstrument ? Theme.dim : Theme.midiIn)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
-                    .overlay(RoundedRectangle(cornerRadius: Theme.isModern ? 3 : 0)
-                        .strokeBorder((Theme.isModern ? Theme.midiIn : Theme.dim).opacity(0.7), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.isInstrument ? 0 : 3)
+                        .strokeBorder((Theme.isInstrument ? Theme.dim : Theme.midiIn).opacity(0.7), lineWidth: 1))
             }
             Spacer(minLength: 8)
             if let bpm = midi.tempo[port.id] {
@@ -85,7 +85,7 @@ struct MIDIInputRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .recessed()
+        .recessed(spine: enabled ? Theme.midiIn : Color.white.opacity(0.3))
     }
 }
 
@@ -104,18 +104,18 @@ struct MIDIVirtualPanel: View {
                         .font(Theme.label(13))
                         .foregroundStyle(Theme.text)
                     Spacer()
-                    Button("REMOVE") { midi.removeVirtualPort(name) }
+                    Button(Theme.legend("REMOVE")) { midi.removeVirtualPort(name) }
                         .buttonStyle(HWButtonStyle(compact: true))
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .recessed()
+                .recessed(spine: Theme.midiIn)
             }
             HStack(spacing: 8) {
                 TextField("New port name", text: $newName)
                     .onSubmit(add)
                     .insetField()
-                Button("ADD PORT", action: add)
+                Button(Theme.legend("ADD PORT"), action: add)
                     .buttonStyle(HWButtonStyle(compact: true))
                     .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -159,7 +159,7 @@ struct MIDIOutputPanel: View {
                             FieldLabel("VEL")
                             NumberField(value: $midi.velocity, range: 1...127)
                             MomentaryPad(lit: false, color: Theme.midiOut, onPress: { midi.noteOn() }, onRelease: { midi.noteOff() }) {
-                                Text("PLAY").font(Theme.label(12))
+                                Text(Theme.legend("PLAY")).font(Theme.label(12))
                             }
                             .frame(width: 76, height: 30)
                         }
@@ -177,7 +177,7 @@ struct MIDIOutputPanel: View {
                                                       }
                                                   }),
                                    in: 0...127)
-                                .tint(Theme.midiOut)
+                                .tint(Theme.value(Theme.midiOut))
                             Text("\(midi.ccValue)")
                                 .readout(Theme.midiOut, width: 40)
                         }
@@ -186,7 +186,7 @@ struct MIDIOutputPanel: View {
                         FieldLabel("PROGRAM")
                         HStack(spacing: 10) {
                             NumberField(value: $midi.program, range: 0...127)
-                            Button("SEND") { midi.sendProgram() }
+                            Button(Theme.legend("SEND")) { midi.sendProgram() }
                                 .buttonStyle(HWButtonStyle(compact: true))
                         }
                     }
@@ -194,7 +194,7 @@ struct MIDIOutputPanel: View {
                     GridRow {
                         FieldLabel("CLOCK")
                         HStack(spacing: 6) {
-                            Button(midi.clockRunning ? "ON" : "OFF") { midi.setClockRunning(!midi.clockRunning) }
+                            Button(Theme.legend(midi.clockRunning ? "ON" : "OFF")) { midi.setClockRunning(!midi.clockRunning) }
                                 .buttonStyle(HWButtonStyle(lit: midi.clockRunning, color: Theme.midiKey, compact: true))
                                 .help("Sends MIDI clock, 24 per quarter note")
                             TextField("", value: $midi.clockBPM, format: .number.precision(.fractionLength(0...1)))
@@ -205,11 +205,11 @@ struct MIDIOutputPanel: View {
                                 .labelsHidden()
                             FieldLabel("BPM")
                             Spacer(minLength: 6)
-                            Button("START") { midi.sendTransport(0xFA) }
+                            Button(Theme.legend("START")) { midi.sendTransport(0xFA) }
                                 .buttonStyle(HWButtonStyle(compact: true))
-                            Button("CONT") { midi.sendTransport(0xFB) }
+                            Button(Theme.legend("CONT")) { midi.sendTransport(0xFB) }
                                 .buttonStyle(HWButtonStyle(compact: true))
-                            Button("STOP") { midi.sendTransport(0xFC) }
+                            Button(Theme.legend("STOP")) { midi.sendTransport(0xFC) }
                                 .buttonStyle(HWButtonStyle(compact: true))
                         }
                     }
@@ -218,7 +218,7 @@ struct MIDIOutputPanel: View {
                         FieldLabel("DEVICE ID")
                         HStack(spacing: 10) {
                             NumberField(value: $midi.showDevice, range: 0...127)
-                            Text(midi.showDevice == 127 ? "ALL" : String(format: "%02X", midi.showDevice))
+                            Text(midi.showDevice == 127 ? Theme.legend("ALL") : String(format: "%02X", midi.showDevice))
                                 .readout(Theme.midiOut, width: 44, alignment: .center)
                                 .help("127 addresses every device")
                             FieldLabel("FOR MSC AND MMC")
@@ -248,7 +248,7 @@ struct MIDIOutputPanel: View {
                         FieldLabel("")
                         HStack(spacing: 4) {
                             ForEach(MSCCommand.allCases) { command in
-                                Button(command.label) { midi.sendMSC(command) }
+                                Button(Theme.legend(command.label)) { midi.sendMSC(command) }
                                     .buttonStyle(HWButtonStyle(compact: true))
                             }
                         }
@@ -257,7 +257,7 @@ struct MIDIOutputPanel: View {
                         FieldLabel("MMC")
                         HStack(spacing: 4) {
                             ForEach(MMCCommand.allCases) { command in
-                                Button(command.label) { midi.sendMMC(command) }
+                                Button(Theme.legend(command.label)) { midi.sendMMC(command) }
                                     .buttonStyle(HWButtonStyle(compact: true))
                             }
                         }
@@ -271,7 +271,7 @@ struct MIDIOutputPanel: View {
     /// Thin line across both columns.
     private var divider: some View {
         Rectangle()
-            .fill(Theme.isModern ? Theme.edge : Theme.text.opacity(0.18))
+            .fill(Theme.isInstrument ? Theme.text.opacity(0.18) : Theme.edge)
             .frame(height: 1)
             .gridCellColumns(2)
     }

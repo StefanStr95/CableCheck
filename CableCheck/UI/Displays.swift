@@ -114,14 +114,25 @@ struct SevenSegmentDisplay: View {
     }
 }
 
-/// Timecode readout in a recessed window.
+/// Timecode readout in a recessed window. SonaCue's design sets it in plain white figures.
 struct TimecodeReadout: View {
     let text: String
     var color = Theme.green
     var lit = true
 
     var body: some View {
-        if Theme.isModern {
+        if Theme.isSonaCue {
+            Text(text)
+                .font(.system(size: 54, weight: .medium).monospacedDigit())
+                .foregroundStyle(lit ? Theme.text : Theme.dim.opacity(0.6))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(height: 62)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .padding(.horizontal, 14)
+                .displayWindow(radius: 3)
+        } else if Theme.isModern {
             SevenSegmentDisplay(text: text, color: color, lit: lit)
                 .frame(height: 58)
                 .frame(maxWidth: .infinity)
@@ -149,7 +160,7 @@ struct StatusLamp: View {
     var body: some View {
         HStack(spacing: 5) {
             LED(on: on, color: color)
-            Text(label)
+            Text(Theme.legend(label))
                 .font(Theme.label(10.5))
                 .foregroundStyle(on ? Theme.text : Theme.dim)
         }
@@ -191,7 +202,35 @@ struct LEDMeter: View {
         return height - position * step + (position > 0 ? gap / 2 : 0)
     }
 
+    static func color(from low: Float) -> Color {
+        low >= hotDB ? Theme.red : low >= alignmentDB ? Theme.amber : Theme.green
+    }
+
     var body: some View {
+        if Theme.isSonaCue { bar } else { segments }
+    }
+
+    /// One continuous bar on a grey track, on the same scale and with the same colours.
+    private var bar: some View {
+        Canvas { context, size in
+            context.clip(to: Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 3))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(0.1)))
+            // Even the faintest signal shows.
+            let top = peakDB >= LEDMeter.floorDB ? min(size.height - 3, LEDMeter.y(peakDB, in: size.height)) : size.height
+            for (low, high) in [(LEDMeter.floorDB, LEDMeter.alignmentDB), (LEDMeter.alignmentDB, LEDMeter.hotDB), (LEDMeter.hotDB, 0)] {
+                let bottom = LEDMeter.y(low, in: size.height)
+                let y = max(top, high == 0 ? 0 : LEDMeter.y(high, in: size.height))
+                guard y < bottom else { continue }
+                context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: bottom - y)), with: .color(LEDMeter.color(from: low)))
+            }
+            if holdDB >= LEDMeter.floorDB {
+                let y = min(size.height - 2, LEDMeter.y(holdDB, in: size.height))
+                context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(LEDMeter.color(from: holdDB)))
+            }
+        }
+    }
+
+    private var segments: some View {
         Canvas { context, size in
             let segment = LEDMeter.segmentHeight(in: size.height)
             guard segment > 0 else { return }
@@ -200,7 +239,7 @@ struct LEDMeter: View {
                 let high = index + 1 < LEDMeter.count ? LEDMeter.threshold(index + 1) : 0.001
                 let isLit = peakDB >= low
                 let isHold = holdDB >= low && holdDB < high
-                let color = low >= LEDMeter.hotDB ? Theme.red : low >= LEDMeter.alignmentDB ? Theme.amber : Theme.green
+                let color = LEDMeter.color(from: low)
                 let bottom = size.height - CGFloat(index) * (segment + LEDMeter.gap)
                 let rect = CGRect(x: 0, y: bottom - segment, width: size.width, height: segment)
                 context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(color.opacity(isLit || isHold ? 1 : 0.13)))
@@ -221,10 +260,10 @@ struct MeterScale: View {
                 let y = LEDMeter.y(mark, in: size.height)
                 guard y - lastY >= 11 else { continue }
                 lastY = y
-                let inset: CGFloat = Theme.isModern ? 2 : 8
+                let inset: CGFloat = Theme.isInstrument ? 8 : 2
                 let label = Text(mark == 0 ? "0" : "\(Int(mark))").font(Theme.label(9.5)).foregroundColor(Theme.dim)
                 context.draw(label, at: CGPoint(x: size.width - inset, y: min(size.height - 5, max(5, y))), anchor: .trailing)
-                if !Theme.isModern {
+                if Theme.isInstrument {
                     var tick = Path()
                     let tickY = min(size.height - 0.5, max(0.5, y.rounded() + 0.5))
                     tick.move(to: CGPoint(x: size.width - 5, y: tickY))
