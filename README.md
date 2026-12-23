@@ -24,6 +24,8 @@ DMX, MIDI and OSC output can move or start real equipment, and test signals can 
 
 Reading PTP beside the traffic needs capture permission, which the installer of Wireshark sets up. gPTP (Milan and AVB) can only be read this way.
 
+Questions and problems: [scaenalabs.com/cablecheck](https://scaenalabs.com/cablecheck/)
+
 ## Build
 
 You need Xcode 16 or later. There are no other dependencies.
@@ -45,7 +47,7 @@ The Release configuration and `Tools/release.sh` sign with the author's Develope
 
 ## License
 
-Copyright © 2026 Stefan Strasser
+Copyright © 2026 Stefan Strasser, [ScaenaLabs](https://scaenalabs.com)
 
 CableCheck is free software under the [GNU General Public License, version 3](LICENSE). It comes without any warranty.
 

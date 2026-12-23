@@ -29,6 +29,10 @@ struct CableCheckApp: App {
                 Button("About CableCheck") { AboutPanel.show() }
             }
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .help) {
+                Button("CableCheck Support") { NSWorkspace.shared.open(AppInfo.support) }
+                Button("ScaenaLabs Website") { NSWorkspace.shared.open(AppInfo.studio) }
+            }
             // View menu.
             CommandGroup(before: .toolbar) {
                 Picker("Design", selection: $design) {
@@ -44,6 +48,12 @@ struct CableCheckApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Every design is dark. Set before the first window: preferredColorScheme comes later, and on a
+    /// Mac in light mode the pop-up buttons drawn until then can stay black on black.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 

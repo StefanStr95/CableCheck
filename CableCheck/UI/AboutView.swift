@@ -8,6 +8,8 @@ enum AppInfo {
     static let copyright = value("NSHumanReadableCopyright").replacingOccurrences(of: "Copyright ", with: "")
     /// The Art-Net specification requires this credit from every product that implements the protocol.
     static let artNet = "Art-Net™ Designed by and Copyright Artistic Licence Engineering Ltd"
+    static let studio = URL(string: "https://scaenalabs.com")!
+    static let support = URL(string: "https://scaenalabs.com/cablecheck/")!
     static let sourceCode = URL(string: "https://github.com/StefanStr95/CableCheck")!
     static let license = URL(string: "https://github.com/StefanStr95/CableCheck/blob/main/LICENSE")!
 
@@ -93,6 +95,8 @@ struct AboutView: View {
             .foregroundStyle(Theme.dim)
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
+                Button(Theme.isSonaCue ? "ScaenaLabs" : "SCAENALABS") { NSWorkspace.shared.open(AppInfo.studio) }
+                    .help(AppInfo.studio.absoluteString)
                 Button(Theme.legend("SOURCE CODE")) { NSWorkspace.shared.open(AppInfo.sourceCode) }
                     .help(AppInfo.sourceCode.absoluteString)
                 Button(Theme.legend("LICENSE")) { NSWorkspace.shared.open(AppInfo.license) }
