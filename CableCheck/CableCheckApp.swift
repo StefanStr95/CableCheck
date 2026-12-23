@@ -26,7 +26,7 @@ struct CableCheckApp: App {
         .defaultSize(width: 1280, height: 880)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About CableCheck") { Credits.showAboutPanel() }
+                Button("About CableCheck") { AboutPanel.show() }
             }
             CommandGroup(replacing: .newItem) {}
             // View menu.
@@ -40,24 +40,6 @@ struct CableCheckApp: App {
                 Divider()
             }
         }
-    }
-}
-
-enum Credits {
-    /// The Art-Net specification requires this credit from every product that implements the protocol.
-    static let artNet = "Art-Net™ Designed by and Copyright Artistic Licence Engineering Ltd"
-
-    @MainActor
-    static func showAboutPanel() {
-        let style = NSMutableParagraphStyle()
-        style.alignment = .center
-        let text = NSAttributedString(string: artNet, attributes: [
-            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .foregroundColor: NSColor.labelColor,
-            .paragraphStyle: style,
-        ])
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: text])
-        NSApp.activate(ignoringOtherApps: true)
     }
 }
 
