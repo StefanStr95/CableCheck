@@ -1,0 +1,15 @@
+.DS_Store
+xcuserdata/
+.build/
+.swiftpm/
+
+# Build output
+/build/
+/build-release/
+/archives/
+/dist/
+
+# Local tools and working files
+.claude/
+.omc/
+/Design/

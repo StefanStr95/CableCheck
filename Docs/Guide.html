@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CableCheck Guide</title>
+<style>
+body { font-family: Helvetica; font-size: 11px; }
+h1 { font-size: 21px; }
+h2 { font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>CableCheck Guide</h1>
+<p>CableCheck tests the signals of a show or studio setup: audio, timecode, OSC, MIDI, DMX over the network, raw network data and the PTP network clock.</p>
+
+<h2>Install</h2>
+<p>Drag CableCheck to the Applications folder. It needs macOS 14 or later and runs on Apple silicon and Intel Macs. macOS may ask for access to the microphone and to the local network. Audio inputs and LTC need the first, everything that uses the network needs the second.</p>
+
+<h2>The tabs</h2>
+<p><b>AUDIO</b> meters the inputs of your audio interface. MON plays an input on the monitor output. GEN sends a sine, pink or white noise to an output, PREV and NEXT step through the outputs, and ALL OFF silences everything.</p>
+<p><b>TIMECODE</b> reads LTC, MTC and Art-Net timecode. The generator sends the same time as LTC, MTC and Art-Net.</p>
+<p><b>OSC</b> sends and receives OSC over UDP or TCP. Add faders and buttons, and use LEARN or SETUP to set them up.</p>
+<p><b>MIDI</b> shows what arrives on each input and sends notes, controllers, program changes, clock, MSC and MMC. Virtual ports connect CableCheck to other apps on the same Mac.</p>
+<p><b>DMX</b> shows every Art-Net and sACN universe that arrives, and sends one universe. The output is always off when the app starts. FIND NODES asks Art-Net devices to answer; the answers are in the log.</p>
+<p><b>NET</b> sends and receives raw text or hex data over UDP or TCP.</p>
+<p><b>PTP</b> shows the network clock of Dante, AES67, ST 2110 and Milan. CableCheck only listens and never sends PTP. Reading it beside the traffic, which gPTP (Milan and AVB) always needs, takes capture permission. The installer of Wireshark sets that up. Without it, LISTEN reads the PTP versions that use UDP.</p>
+<p>The <b>LOG</b> at the bottom lists what comes in and goes out. Filter it by signal, direction, connection or text.</p>
+
+<h2>Before you send</h2>
+<p>DMX, MIDI and OSC output can move or start real equipment, and test signals can be loud. Check the target, the universe and the level first. Without an address, DMX goes to every device on the network.</p>
+
+<h2>Credits</h2>
+<p>Art-Net™ Designed by and Copyright Artistic Licence Engineering Ltd</p>
+<p>Other names of products and protocols belong to their owners.</p>
+<p>CableCheck: Copyright © 2026 Stefan Strasser</p>
+</body>
+</html>
